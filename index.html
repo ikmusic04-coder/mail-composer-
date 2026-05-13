@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>メール文生成早すぎて滅</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-light: #e0e7ff;
+      --primary-muted: #818cf8;
+      --accent: #7c3aed;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --border-focus: #a5b4fc;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --radius-sm: 8px;
+      --radius: 14px;
+      --radius-lg: 20px;
+      --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,.1);
+      --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial,
+                   'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ─── Header ─── */
+    header {
+      background: linear-gradient(135deg, #312e81 0%, #4f46e5 40%, #7c3aed 70%, #0ea5e9 100%);
+      padding: 22px 28px 24px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+    header::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+    .header-icon {
+      font-size: 34px;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,.3));
+    }
+    header h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    header p {
+      font-size: 13px;
+      opacity: 0.75;
+      margin-top: 2px;
+    }
+
+    /* ─── Layout ─── */
+    .wrapper {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    /* ─── Card ─── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .card-header .step {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 6px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .card-body { padding: 20px 22px; }
+
+    /* ─── Form ─── */
+    .form-group { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    textarea, select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      transition: border-color var(--transition), box-shadow var(--transition);
+      line-height: 1.65;
+    }
+    textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+    }
+    textarea { padding: 12px 14px; resize: vertical; }
+    textarea.error { border-color: #f87171; }
+    textarea[readonly] {
+      background: #fafbff;
+      border-color: #c7d2fe;
+      cursor: default;
+    }
+
+    select {
+      padding: 10px 36px 10px 14px;
+      appearance: none;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+
+    .selects-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 480px) {
+      .selects-grid { grid-template-columns: 1fr; }
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    /* ─── Buttons ─── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-generate {
+      width: 100%;
+      padding: 14px;
+      font-size: 15px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+      box-shadow: 0 4px 14px rgba(79,70,229,.35);
+    }
+    .btn-generate:hover:not(:disabled) {
+      box-shadow: 0 6px 20px rgba(79,70,229,.45);
+      transform: translateY(-1px);
+    }
+    .btn-generate:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+    .btn-copy {
+      padding: 7px 14px;
+      font-size: 12px;
+      color: var(--success);
+      background: var(--success-light);
+      border: 1.5px solid #a7f3d0;
+    }
+    .btn-copy:hover { background: #bbf7d0; }
+    .btn-copy.done { color: #065f46; background: #a7f3d0; }
+
+    .btn-regen {
+      width: 100%;
+      padding: 11px;
+      font-size: 13px;
+      color: var(--primary);
+      background: var(--primary-light);
+      border: 1.5px solid #c7d2fe;
+    }
+    .btn-regen:hover { background: #c7d2fe; }
+
+    /* ─── Output ─── */
+    .output-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .output-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .empty-state {
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      gap: 10px;
+      text-align: center;
+      padding: 24px;
+    }
+    .empty-state .es-icon { font-size: 40px; }
+    .empty-state p { font-size: 14px; }
+    .empty-state small { font-size: 12px; color: var(--text-muted); }
+
+    /* Modification block */
+    .mod-block {
+      margin-top: 16px;
+      padding: 16px;
+      background: #f5f3ff;
+      border: 1.5px solid #ddd6fe;
+      border-radius: var(--radius-sm);
+    }
+    .mod-block label { color: #5b21b6; }
+
+    /* ─── History ─── */
+    .history-wrap { margin-top: 20px; }
+    .history-btn {
+      width: 100%;
+      padding: 13px 20px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .history-btn:hover { border-color: var(--primary-muted); color: var(--primary); }
+    .history-badge {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 20px;
+      padding: 1px 9px;
+      font-size: 12px;
+    }
+    .history-arrow { margin-left: auto; transition: transform var(--transition); }
+    .history-btn.open .history-arrow { transform: rotate(180deg); }
+
+    .history-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .history-list.hidden { display: none; }
+
+    .h-item {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .h-item-head {
+      padding: 10px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .h-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag {
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--primary-light);
+      color: #3730a3;
+    }
+    .tag.mod { background: var(--warning-light); color: #92400e; }
+    .h-item-actions { display: flex; align-items: center; gap: 8px; }
+    .h-time { font-size: 11px; color: var(--text-muted); }
+    .btn-restore {
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      border: 1px solid #c7d2fe;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background var(--transition);
+    }
+    .btn-restore:hover { background: #c7d2fe; }
+    .h-item-body {
+      padding: 14px 16px;
+      font-size: 13px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      color: var(--text);
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    /* ─── Spinner ─── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2.5px solid rgba(255,255,255,.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .65s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* ─── Fade in ─── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp .3s ease; }
+
+    /* ─── Responsive tweaks ─── */
+    @media (max-width: 600px) {
+      header { padding: 16px 18px 18px; }
+      header h1 { font-size: 18px; }
+      .wrapper { padding: 16px 14px 32px; }
+      .card-body { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-icon">✉️</div>
+    <div>
+      <h1>メール文生成早すぎて滅</h1>
+      <p>要点を入力するだけで、シーンに合ったプロ品質のメール文を自動生成</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrapper">
+  <div class="grid">
+
+    <!-- ═══ 左：入力パネル ═══ -->
+    <div class="card">
+      <div class="card-header">
+        <span>✏️</span> 入力内容
+        <span class="step">STEP 1</span>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label for="userInput">伝えたい内容・要点</label>
+          <textarea id="userInput" rows="6"
+            placeholder="例：来週の会議の日程変更をお願いしたい。担当者が急な出張になったため。変更希望日は月曜か火曜。"></textarea>
+          <div class="char-count"><span id="charCount">0</span> 文字</div>
+        </div>
+
+        <div class="selects-grid">
+          <div class="form-group" style="margin-bottom:0">
+            <label for="selRecipient">宛先</label>
+            <select id="selRecipient">
+              <option value="社外">社外</option>
+              <option value="社内">社内</option>
+              <option value="上司">上司</option>
+              <option value="新規顧客">新規顧客</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label for="selPurpose">目的</label>
+            <select id="selPurpose">
+              <option value="依頼">依頼</option>
+              <option value="お礼">お礼</option>
+              <option value="謝罪">謝罪</option>
+              <option value="確認">確認</option>
+              <option value="断り">断り</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label for="selTone">トーン</label>
+            <select id="selTone">
+              <option value="フォーマル">フォーマル</option>
+              <option value="ややフォーマル">ややフォーマル</option>
+              <option value="ややカジュアル">ややカジュアル</option>
+              <option value="カジュアル">カジュアル</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label for="selLength">文章の長さ</label>
+            <select id="selLength">
+              <option value="標準">標準</option>
+              <option value="詳細">詳細</option>
+              <option value="簡潔">簡潔</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-generate" id="genBtn" onclick="handleGenerate()">
+          <span id="btnIcon">✨</span>
+          <span id="btnText">メール文を生成</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ 右：出力パネル ═══ -->
+    <div class="card">
+      <div class="card-header">
+        <span>📋</span> 生成結果
+        <span class="step">STEP 2</span>
+      </div>
+      <div class="card-body">
+
+        <!-- 空の状態 -->
+        <div id="emptyState" class="empty-state">
+          <div class="es-icon">📝</div>
+          <p>左側で内容を入力して<br>「メール文を生成」を押してください</p>
+          <small>APIキー不要・すべてブラウザで動作</small>
+        </div>
+
+        <!-- 出力エリア（生成後に表示） -->
+        <div id="outputWrap" style="display:none;">
+          <div class="output-topbar">
+            <span class="output-label">生成されたメール文</span>
+            <button class="btn btn-copy" id="copyBtn" onclick="handleCopy()">📋 コピー</button>
+          </div>
+          <textarea id="outputText" readonly rows="14"></textarea>
+
+          <!-- 修正指示 -->
+          <div class="mod-block">
+            <div class="form-group" style="margin-bottom:10px;">
+              <label for="modInput">✏️ 修正指示（任意）</label>
+              <textarea id="modInput" rows="2"
+                placeholder="例：もっと丁寧に、件名を追加、謝罪を強調、短くして、カジュアルに"></textarea>
+            </div>
+            <button class="btn btn-regen" onclick="handleRegenerate()">
+              🔄 修正して再生成
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 生成履歴 ═══ -->
+  <div class="history-wrap" id="historyWrap" style="display:none;">
+    <button class="history-btn" id="historyToggleBtn" onclick="toggleHistory()">
+      <span>📚</span>
+      生成履歴
+      <span class="history-badge" id="historyBadge">0</span>
+      <span class="history-arrow">▼</span>
+    </button>
+    <div class="history-list hidden" id="historyList"></div>
+  </div>
+</div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  テンプレートエンジン
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const TONES = ['フォーマル', 'ややフォーマル', 'ややカジュアル', 'カジュアル'];
+
+// 挨拶文 [受取先][トーンIndex]
+const GREETINGS = {
+  '社外': [
+    '○○株式会社\n○○部 ○○様\n\n平素より大変お世話になっております。',
+    '○○様\n\nいつもお世話になっております。',
+    '○○様\n\nお世話になっております。',
+    '○○様\n\nいつもお世話になっています。'
+  ],
+  '社内': [
+    '○○部 ○○様\n\nお疲れ様でございます。',
+    '○○さん\n\nお疲れ様です。',
+    '○○さん\n\nお疲れ様です。',
+    '○○さん\n\nお疲れ！'
+  ],
+  '上司': [
+    '○○様\n\nいつもお世話になっております。',
+    '○○様\n\nお疲れ様でございます。',
+    '○○さん\n\nお疲れ様です。',
+    '○○さん\n\nいつもありがとうございます。'
+  ],
+  '新規顧客': [
+    '○○株式会社\n○○部 ○○様\n\n突然のご連絡、誠に失礼いたします。はじめてご連絡申し上げます。',
+    '○○様\n\nはじめてご連絡いたします。',
+    '○○様\n\nはじめまして。',
+    '○○さん\n\nはじめまして！'
+  ]
+};
+
+// 自己紹介（社外・新規顧客のフォーマル用）
+const SELF_INTRO = {
+  '社外': ['○○株式会社の△△と申します。', '', '', ''],
+  '社内': ['', '', '', ''],
+  '上司': ['', '', '', ''],
+  '新規顧客': ['○○株式会社の△△と申します。', '○○株式会社の△△と申します。', '○○株式会社の△△と申します。', '']
+};
+
+// 目的イントロ文 [目的][トーンIndex]
+const PURPOSE_INTROS = {
+  '依頼': [
+    'さて、このたびはお願いがございましてご連絡いたしました。',
+    'さて、ご相談・お願いがありましてご連絡しました。',
+    'ご連絡の件ですが、お願いしたいことがあります。',
+    'ちょっとお願いがあって連絡しました。'
+  ],
+  'お礼': [
+    'この度はご丁寧なご対応を賜り、厚く御礼申し上げます。',
+    'この度はご対応いただき、誠にありがとうございました。',
+    '先日はありがとうございました。',
+    '先日はありがとう！'
+  ],
+  '謝罪': [
+    'この度は多大なるご迷惑をおかけいたしましたこと、深くお詫び申し上げます。',
+    'この度はご迷惑をおかけし、誠に申し訳ございませんでした。',
+    '先日の件では、ご不便をおかけしてしまい大変申し訳ありませんでした。',
+    '先日の件、本当にごめんなさい。'
+  ],
+  '確認': [
+    'さて、下記の件につきましてご確認いただきたくご連絡いたしました。',
+    'いくつか確認させていただきたい点がございます。',
+    '確認したいことがあってご連絡しました。',
+    'ちょっと確認したいことがあります。'
+  ],
+  '断り': [
+    'このたびはご検討・ご提案いただきましたにもかかわらず、誠に恐れ入りますが、',
+    'せっかくご提案いただきましたが、誠に恐縮ながら、',
+    'ご提案いただきありがとうございます。残念ながら、',
+    '提案してくれてありがとう。でも残念だけど、'
+  ]
+};
+
+// 本文ラッパー: before／after でユーザーテキストを挟む [目的][トーンIndex]
+const WRAPPERS = {
+  '依頼': {
+    before: [
+      '下記の件につきまして、ご検討・ご対応いただけますでしょうか。\n\n',
+      '以下の内容についてお願いしたい点がございます。\n\n',
+      '具体的には以下の通りです。\n\n',
+      '内容はこんな感じです。\n\n'
+    ],
+    after: ['', '', '', '']
+  },
+  'お礼': {
+    before: [
+      '今回は特に、',
+      '特に、',
+      '特に、',
+      'とくに、'
+    ],
+    after: [
+      'の件につきまして、格別のご高配を賜り、心より感謝申し上げます。',
+      'について丁寧にご対応いただき、とても感謝しております。',
+      'については本当に助かりました。ありがとうございました。',
+      'のこと、ほんとに助かりました！ありがとう！'
+    ]
+  },
+  '謝罪': {
+    before: [
+      '今回は、',
+      '今回は、',
+      '今回は、',
+      '今回は、'
+    ],
+    after: [
+      'につきまして、多大なるご不便・ご迷惑をおかけしてしまいました。',
+      'という点でご不便をおかけしてしまいました。',
+      'という件でご迷惑をおかけしてしまいました。',
+      'で迷惑かけてしまいました。'
+    ]
+  },
+  '確認': {
+    before: [
+      '確認させていただきたい点は以下の通りでございます。\n\n',
+      '以下の点についてご確認をお願いいたします。\n\n',
+      '確認したい内容は以下です。\n\n',
+      '確認したいのはこれです。\n\n'
+    ],
+    after: ['', '', '', '']
+  },
+  '断り': {
+    before: ['', '', '', ''],
+    after: [
+      'という事情がございまして、今回はご要望にお応えすることが難しい状況でございます。',
+      'という事情があり、今回は対応が難しい状況です。',
+      'という理由で、今回は難しい状況です。',
+      'ということで、今回はちょっと難しそうです。'
+    ]
+  }
+};
+
+// 締め文 [目的][トーンIndex]
+const CLOSINGS = {
+  '依頼': [
+    'ご多用のところ誠に恐縮ではございますが、何とぞよろしくお願い申し上げます。',
+    'お忙しいところ恐縮ですが、ご検討のほどよろしくお願いいたします。',
+    'お手数ですが、よろしくお願いします。',
+    'よろしくお願いします！'
+  ],
+  'お礼': [
+    '今後とも変わらぬお引き立てのほど、何とぞよろしくお願い申し上げます。',
+    '今後ともよろしくお願いいたします。',
+    '引き続きよろしくお願いします。',
+    'これからもよろしくね！'
+  ],
+  '謝罪': [
+    '今後はこのようなことのないよう、細心の注意を払ってまいります。何卒ご容赦いただきますよう、謹んでお願い申し上げます。',
+    '再発防止に努めてまいります。誠に申し訳ございませんでした。',
+    '今後は気をつけます。本当に申し訳ありませんでした。',
+    'これからは気をつけるね。本当にごめんなさい。'
+  ],
+  '確認': [
+    'ご確認の上、ご返答いただけますと幸いでございます。何とぞよろしくお願い申し上げます。',
+    'ご確認いただき、ご返答いただければ幸いです。よろしくお願いいたします。',
+    '確認できたら教えていただけると助かります。よろしくお願いします。',
+    '確認できたら教えてね！'
+  ],
+  '断り': [
+    'ご期待に添えず、誠に申し訳ございません。また機会がございましたら、何卒よろしくお願い申し上げます。',
+    '今回はご期待に添えず申し訳ありません。またの機会によろしくお願いいたします。',
+    '今回は難しい状況ですが、また機会があればよろしくお願いします。',
+    '今回は難しかったけど、また機会があれば！'
+  ]
+};
+
+// サインオフ [トーンIndex]
+const SIGNOFFS = [
+  '以上、何とぞよろしくお願い申し上げます。\n\n敬具\n\n▼ご連絡先▼\n○○株式会社 ○○部\n担当：○○　│　Tel：xxx-xxxx-xxxx\nEmail：xxxx@example.com',
+  'よろしくお願いいたします。\n\n○○株式会社 ○○部\n担当：○○　│　Tel：xxx-xxxx-xxxx',
+  'よろしくお願いします。\n\n○○ ○○（○○部）',
+  'よろしく！\n\n○○'
+];
+
+// 詳細モード追加文 [目的][トーンIndex]
+const EXTRAS = {
+  '依頼': [
+    'お手数をおかけして大変恐縮でございますが、ご対応いただけますと大変助かります。ご不明点がございましたら、いつでもお気軽にお問い合わせください。',
+    'お忙しいところお手数をおかけしますが、どうぞよろしくお願いします。ご不明点があればいつでもご連絡ください。',
+    '何かご不明な点があればいつでも聞いてください。',
+    '何かあれば気軽に聞いてね！'
+  ],
+  'お礼': [
+    'おかげさまで業務がスムーズに進みました。今後とも引き続きご支援のほど、よろしくお願い申し上げます。',
+    'ご丁寧なご対応をいただき、大変感謝しております。今後ともよろしくお願いします。',
+    'これからもよろしくお願いします。本当に感謝しています。',
+    'これからもよろしくね。ありがとう！'
+  ],
+  '謝罪': [
+    '今後は社内体制を整え、再発防止に全力で取り組んでまいります。改めまして、深くお詫び申し上げます。',
+    '原因を調査し、再発防止策を講じます。ご迷惑をおかけして大変申し訳ございませんでした。',
+    '原因をちゃんと確認して、同じことが起きないよう気をつけます。',
+    'ちゃんと気をつけるね。本当にごめん。'
+  ],
+  '確認': [
+    'なお、ご不明な点やご不都合がございましたら、何なりとお申し付けください。お手数をおかけしますが、何とぞよろしくお願いいたします。',
+    '他にも確認事項があればお気軽にお知らせください。',
+    '他にも気になることがあれば遠慮なく聞いてください。',
+    '他にも聞きたいことあれば気軽に！'
+  ],
+  '断り': [
+    'せっかくのお声がけをいただきましたにもかかわらず、このような形となり、誠に申し訳ございません。またの機会にぜひよろしくお願いいたします。',
+    'せっかくのご提案をお断りすることになり大変恐縮です。また機会がありましたらよろしくお願いします。',
+    '今後もまた機会があればぜひよろしくお願いします。',
+    'また機会があれば声かけてね！'
+  ]
+};
+
+function generateEmail({ userText, recipient, purpose, tone, length }) {
+  const ti = Math.max(0, TONES.indexOf(tone));
+
+  const blocks = [];
+
+  // 1. 挨拶
+  blocks.push(GREETINGS[recipient][ti]);
+
+  // 2. 自己紹介（必要な場合）
+  const intro = SELF_INTRO[recipient][ti];
+  if (intro) blocks.push(intro);
+
+  // 3. 目的イントロ
+  blocks.push(PURPOSE_INTROS[purpose][ti]);
+
+  // 4. 本文（ユーザーテキストをラッピング）
+  const w = WRAPPERS[purpose];
+  const mainContent = w.before[ti] + userText + w.after[ti];
+  blocks.push(mainContent);
+
+  // 5. 締め文
+  blocks.push(CLOSINGS[purpose][ti]);
+
+  // 6. 詳細モード追加
+  if (length === '詳細') {
+    blocks.push(EXTRAS[purpose][ti]);
+  }
+
+  // 7. サインオフ
+  blocks.push(SIGNOFFS[ti]);
+
+  let email = blocks.filter(Boolean).join('\n\n').trim();
+
+  // 簡潔モード：冗長なクッション表現を削除
+  if (length === '簡潔') {
+    email = email
+      .replace(/ご多用のところ誠に恐縮ではございますが、/g, '')
+      .replace(/お手数をおかけして大変恐縮でございますが、/g, '')
+      .replace(/誠に恐れ入りますが、/g, '')
+      .replace(/何なりとお申し付けくださいませ。/g, '')
+      .replace(/\n\n\n+/g, '\n\n');
+  }
+
+  return email.trim();
+}
+
+// 修正指示の適用
+function applyModification(email, modText) {
+  let out = email;
+  const m = modText;
+
+  if (/件名|subject/i.test(m)) {
+    out = `件名：【ご連絡】○○の件について\n\n` + out;
+  }
+
+  if (/丁寧|フォーマル|かしこま/.test(m)) {
+    out = out
+      .replace(/します。/g, 'いたします。')
+      .replace(/お願いします/g, 'お願い申し上げます')
+      .replace(/ありがとうございます。/g, '誠にありがとうございます。')
+      .replace(/申し訳ありません/g, '誠に申し訳ございません')
+      .replace(/よろしく！/g, 'よろしくお願いいたします。');
+  }
+
+  if (/カジュアル|砕けた|柔らか/.test(m)) {
+    out = out
+      .replace(/いたします。/g, 'します。')
+      .replace(/申し上げます。/g, 'お願いします。')
+      .replace(/でございます。/g, 'です。')
+      .replace(/ございます。/g, 'です。');
+  }
+
+  if (/短く|簡潔|コンパクト/.test(m)) {
+    const lines = out.split('\n');
+    // 長すぎる行（60文字超）でバッファ的な段落は削除
+    out = lines.filter((l, i) => {
+      if (l.trim() === '') return true;
+      if (l.includes('○○株式会社') && i > 0) return false;
+      return true;
+    }).join('\n').replace(/\n\n\n+/g, '\n\n').trim();
+  }
+
+  if (/強調|強く|もっと/.test(m) && /謝罪|お詫び|申し訳/.test(out)) {
+    out = out.replace(
+      /誠に申し訳ございませんでした。/g,
+      '誠に申し訳ございませんでした。重ねてお詫び申し上げます。'
+    );
+  }
+
+  return out;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  アプリ状態
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const state = {
+  busy: false,
+  history: []
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  UI ヘルパー
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const $ = id => document.getElementById(id);
+
+function setLoading(on) {
+  state.busy = on;
+  const btn = $('genBtn');
+  btn.disabled = on;
+  $('btnIcon').innerHTML = on ? '<div class="spinner"></div>' : '✨';
+  $('btnText').textContent = on ? '生成中…' : 'メール文を生成';
+}
+
+function getOptions() {
+  return {
+    recipient: $('selRecipient').value,
+    purpose: $('selPurpose').value,
+    tone: $('selTone').value,
+    length: $('selLength').value
+  };
+}
+
+function showOutput(email) {
+  $('emptyState').style.display = 'none';
+  const wrap = $('outputWrap');
+  wrap.style.display = 'block';
+  wrap.classList.remove('fade-up');
+  void wrap.offsetWidth;
+  wrap.classList.add('fade-up');
+  $('outputText').value = email;
+  $('outputText').rows = Math.min(22, Math.max(10, email.split('\n').length + 2));
+}
+
+function addHistory(email, opts, userText, mod = '') {
+  state.history.unshift({
+    email, opts, userText, mod,
+    time: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
+    no: state.history.length + 1
+  });
+  renderHistory();
+  $('historyWrap').style.display = 'block';
+  $('historyBadge').textContent = state.history.length;
+}
+
+function renderHistory() {
+  $('historyList').innerHTML = state.history.map((item, idx) => `
+    <div class="h-item">
+      <div class="h-item-head">
+        <div class="h-tags">
+          <span class="tag">#${state.history.length - idx}</span>
+          <span class="tag">${item.opts.recipient}</span>
+          <span class="tag">${item.opts.purpose}</span>
+          <span class="tag">${item.opts.tone}</span>
+          <span class="tag">${item.opts.length}</span>
+          ${item.mod ? `<span class="tag mod">修正: ${item.mod.length > 18 ? item.mod.slice(0,18)+'…' : item.mod}</span>` : ''}
+        </div>
+        <div class="h-item-actions">
+          <span class="h-time">${item.time}</span>
+          <button class="btn-restore" onclick="restoreHistory(${idx})">復元</button>
+        </div>
+      </div>
+      <div class="h-item-body">${escHtml(item.email)}</div>
+    </div>
+  `).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  イベントハンドラ
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function handleGenerate() {
+  if (state.busy) return;
+  const userText = $('userInput').value.trim();
+  if (!userText) {
+    $('userInput').classList.add('error');
+    $('userInput').focus();
+    setTimeout(() => $('userInput').classList.remove('error'), 1600);
+    return;
+  }
+  const opts = getOptions();
+  setLoading(true);
+  setTimeout(() => {
+    const email = generateEmail({ userText, ...opts });
+    showOutput(email);
+    addHistory(email, opts, userText);
+    $('modInput').value = '';
+    setLoading(false);
+  }, 380);
+}
+
+function handleRegenerate() {
+  if (state.busy) return;
+  const current = $('outputText').value;
+  if (!current) return;
+  const userText = $('userInput').value.trim();
+  const mod = $('modInput').value.trim();
+  const opts = getOptions();
+  setLoading(true);
+  setTimeout(() => {
+    let email = generateEmail({ userText, ...opts });
+    if (mod) email = applyModification(email, mod);
+    showOutput(email);
+    addHistory(email, opts, userText, mod);
+    setLoading(false);
+  }, 380);
+}
+
+function handleCopy() {
+  const text = $('outputText').value;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = $('copyBtn');
+    btn.textContent = '✅ コピーしました！';
+    btn.classList.add('done');
+    setTimeout(() => {
+      btn.textContent = '📋 コピー';
+      btn.classList.remove('done');
+    }, 2200);
+  }).catch(() => {
+    // フォールバック
+    $('outputText').select();
+    document.execCommand('copy');
+  });
+}
+
+function restoreHistory(idx) {
+  const item = state.history[idx];
+  $('outputText').value = item.email;
+  $('emptyState').style.display = 'none';
+  $('outputWrap').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleHistory() {
+  const list = $('historyList');
+  const btn = $('historyToggleBtn');
+  list.classList.toggle('hidden');
+  btn.classList.toggle('open');
+}
+
+// 文字カウント
+$('userInput').addEventListener('input', function () {
+  $('charCount').textContent = this.value.length;
+});
+
+// Ctrl+Enter で生成
+$('userInput').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') handleGenerate();
+});
+</script>
+</body>
+</html>
